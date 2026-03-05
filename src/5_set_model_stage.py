@@ -1,21 +1,23 @@
+import argparse
 import mlflow
 from mlflow.tracking import MlflowClient
 
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 
-client = MlflowClient()
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", type=str, default="Iris LR Model")
+    ap.add_argument("--version", type=int, default=1)
+    ap.add_argument("--alias", type=str, default="staging")  # p.ej. staging / champion / production
+    args = ap.parse_args()
 
-model_name="Iris LR Model"
-version_number=1
-stage = "Staging"
-
-# Cambiar el stage a "Staging", por ejemplo
-client.transition_model_version_stage(
-    name=model_name,
-    version=version_number,
-    stage=stage,
-    archive_existing_versions=False
-)
+    client = MlflowClient()
+    client.set_registered_model_alias(
+        name=args.model,
+        alias=args.alias,
+        version=args.version,
+    )
+    print(f"Alias '{args.alias}' -> {args.model} v{args.version}")
 
 '''
 Algunos valores de `stage` comunes son:

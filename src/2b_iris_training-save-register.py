@@ -1,43 +1,41 @@
 import mlflow
 import mlflow.sklearn
 from mlflow.tracking import MlflowClient
-
 from sklearn.datasets import load_iris
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
 
-# 1. Configurar MLflow para que use la base de datos sqlite
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 
-# 2. Cargamos el dataset Iris y hacemos split en train/test
 X, y = load_iris(return_X_y=True)
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# 3. Entrenar un modelo simple de LogisticRegression
 model = LogisticRegression(max_iter=200)
 model.fit(X_train, y_train)
 
-# 4. Evaluar el modelo
 y_pred = model.predict(X_test)
 acc = accuracy_score(y_test, y_pred)
 
-# 5. Registrar y loguear el modelo en MLflow
 model_name = "Iris LR Model"
 
 with mlflow.start_run(run_name="Iris_LR_Training") as run:
-    # Logueamos una métrica (accuracy)
     mlflow.log_metric("accuracy", acc)
-    
-    # Logueamos el modelo como artefacto y registramos en Model Registry
-    # Nota: MLflow creará una nueva versión cada vez que se registra con el mismo nombre
+
+    input_example = X_test[:2]
     mlflow.sklearn.log_model(
         sk_model=model,
-        artifact_path="model",
-        registered_model_name=model_name  # Se registrará en el Model Registry
+        name="model",
+        input_example=input_example,
+        registered_model_name=model_name,
     )
 
 print(f"Entrenamiento finalizado. Accuracy: {acc}")
+
+client = MlflowClient()
+latest_versions = client.search_model_versions(f"name='{model_name}'")
+for v in latest_versions:
+    print(f" - name: {v.name}\n   version: {v.version}\n   current_stage: {v.current_stage}\n   run_id: {v.run_id}\n")
 
 # 6. Revisar la versión del modelo recién creado usando MlflowClient
 client = MlflowClient()

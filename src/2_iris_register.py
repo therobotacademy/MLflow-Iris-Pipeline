@@ -1,18 +1,22 @@
+import argparse
 import mlflow
 
-# Configurar conexión al tracking server (SQLite)
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 
-# Reemplaza con el run_id proporcionado por el script anterior
-# run_id = "[PEGA_AQUÍ_EL_RUN_ID]"
-run_id = "dd21ac4af35c49b6ab77330fad55e511"
+def read_last_model_uri(path="last_model_uri.txt") -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        return f.readline().strip()
 
-model_uri = f"runs:/{run_id}/model"
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model_name", type=str, default="Iris LR Model")
+    ap.add_argument("--model_uri", type=str, default=None, help="URI devuelto por log_model()")
+    args = ap.parse_args()
 
-# Registrar modelo en el Model Registry
-result = mlflow.register_model(model_uri=model_uri, name="Iris LR Model")
+    model_uri = args.model_uri or read_last_model_uri()
+    result = mlflow.register_model(model_uri=model_uri, name=args.model_name)
 
-print(f"Modelo registrado: {result.name}, versión: {result.version}")
+    print(f"Modelo registrado: {result.name}, versión: {result.version}")
 
 # ========================
 #  COMPROBACIÓN DE ESTADO
